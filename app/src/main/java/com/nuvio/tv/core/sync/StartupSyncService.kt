@@ -37,7 +37,7 @@ private const val FORCE_RESYNC_MIN_INTERVAL_MS = 30_000L
 private const val FULL_STARTUP_PULL_TTL_MS = 6 * 60 * 60 * 1000L
 private const val FOREGROUND_ACTIVITY_PULL_DELAY_MS = 2_500L
 private const val FOREGROUND_ACTIVITY_PULL_MIN_INTERVAL_MS = 2 * 60_000L
-private const val FOREGROUND_PANEL_PULL_MIN_INTERVAL_MS = 15 * 60_000L
+private const val FOREGROUND_PANEL_PULL_MIN_INTERVAL_MS = 60_000L
 private const val PERIODIC_SURFACE_PULL_INTERVAL_MS = 15 * 60_000L
 
 internal data class SurfacePullFreshness(
@@ -173,8 +173,10 @@ class StartupSyncService @Inject constructor(
         if (periodicSurfacePullJob?.isActive == true) return
         periodicSurfacePullJob = scope.launch {
             while (true) {
-                delay(PERIODIC_SURFACE_PULL_INTERVAL_MS)
-                scheduleActivityPull(reason = "periodic")
+                delay(60_000L)
+                scheduleForegroundPanelPull()
+                enqueuePluginSync()
+                scheduleActivityPull(reason = "periodic", minIntervalMs = PERIODIC_SURFACE_PULL_INTERVAL_MS)
             }
         }
     }
@@ -207,6 +209,7 @@ class StartupSyncService @Inject constructor(
             minIntervalMs = FOREGROUND_ACTIVITY_PULL_MIN_INTERVAL_MS
         )
         scheduleForegroundPanelPull()
+        startPeriodicSurfacePulls()
     }
 
     /** In-app navigation never resumes the activity, so it asks for the same throttled pull. */
