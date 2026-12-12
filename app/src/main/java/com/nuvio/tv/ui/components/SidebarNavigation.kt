@@ -124,7 +124,7 @@ private fun SidebarNavItem(
 
     Card(
         onClick = { onNavigate(item.route) },
-        modifier = Modifier
+        modifier = Modifier.panelTouchTap { onNavigate(item.route) }
             .fillMaxWidth()
             .height(NuvioTheme.sizes.settings.railItemHeight)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
