@@ -3,6 +3,14 @@ package com.nuvio.tv.ui.screens
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,131 +69,21 @@ class ExperienceModeSelectionViewModel @Inject constructor(
     }
 }
 
-@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-fun ExperienceModeSelectionScreen(
-    onContinue: (ExperienceMode) -> Unit,
-    viewModel: ExperienceModeSelectionViewModel = hiltViewModel()
-) {
-    val coroutineScope = rememberCoroutineScope()
-    val essentialFocusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(Unit) {
-        essentialFocusRequester.requestFocus()
-    }
-
-    fun choose(mode: ExperienceMode) {
-        coroutineScope.launch {
-            viewModel.choose(mode)
-            onContinue(mode)
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 64.dp, vertical = NuvioTheme.spacing.xxxl),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = stringResource(R.string.experience_mode_choose_title),
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                color = NuvioTheme.colors.TextPrimary
-            )
-            Spacer(modifier = Modifier.height(NuvioTheme.spacing.md))
-            Text(
-                text = stringResource(R.string.experience_mode_choose_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = NuvioTheme.colors.TextSecondary
-            )
-            Spacer(modifier = Modifier.height(36.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                ExperienceModeCard(
-                    title = stringResource(R.string.experience_mode_essential),
-                    subtitle = stringResource(R.string.experience_mode_essential_card_subtitle),
-                    icon = Icons.Default.VideoSettings,
-                    onClick = { choose(ExperienceMode.ESSENTIAL) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(essentialFocusRequester)
-                )
-                ExperienceModeCard(
-                    title = stringResource(R.string.experience_mode_advanced),
-                    subtitle = stringResource(R.string.experience_mode_advanced_card_subtitle),
-                    icon = Icons.Default.Tune,
-                    onClick = { choose(ExperienceMode.ADVANCED) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun ExperienceModeCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(210.dp),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = NuvioTheme.colors.BackgroundCard,
-            focusedContainerColor = NuvioTheme.colors.FocusBackground
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(
-                border = BorderStroke(NuvioTheme.spacing.hairline, NuvioTheme.colors.Border),
-                shape = RoundedCornerShape(NuvioTheme.radii.md)
-            ),
-            focusedBorder = Border(
-                border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                shape = RoundedCornerShape(NuvioTheme.radii.md)
-            )
-        ),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
-    ) {
-        Card(
-            onClick = onClick,
-            colors = CardDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-            shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
-            scale = CardDefaults.scale(focusedScale = 1f)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(NuvioTheme.spacing.xl),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = NuvioTheme.colors.TextSecondary
-                )
-                Spacer(modifier = Modifier.height(18.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = NuvioTheme.colors.TextPrimary
-                )
-                Spacer(modifier = Modifier.height(NuvioTheme.spacing.sm))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = NuvioTheme.colors.TextSecondary
-                )
+fun ExperienceModeSelectionScreen(onContinue: (ExperienceMode) -> Unit, viewModel: ExperienceModeSelectionViewModel = hiltViewModel()) {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(R.string.experience_mode_choose_title), style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.experience_mode_choose_subtitle))
+        for (mode in listOf(ExperienceMode.ESSENTIAL, ExperienceMode.ADVANCED)) {
+            var focused by remember { mutableStateOf(false) }
+            Column(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.background(if (focused) NuvioTheme.colors.FocusBackground else NuvioTheme.colors.BackgroundCard, RoundedCornerShape(12.dp)).clickable(enabled = !busy) {
+                busy = true
+                scope.launch { try { viewModel.choose(mode); onContinue(mode) } finally { busy = false } }
+            }.padding(24.dp)) {
+                Text(stringResource(if (mode == ExperienceMode.ESSENTIAL) R.string.experience_mode_essential else R.string.experience_mode_advanced), color = NuvioTheme.colors.TextPrimary)
+                Text(stringResource(if (mode == ExperienceMode.ESSENTIAL) R.string.experience_mode_essential_card_subtitle else R.string.experience_mode_advanced_card_subtitle), color = NuvioTheme.colors.TextPrimary)
             }
         }
     }
