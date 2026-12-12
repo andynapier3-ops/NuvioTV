@@ -2,6 +2,7 @@
 
 package com.nuvio.tv.ui.screens.settings
 
+import com.nuvio.tv.ui.components.panelTouchTap
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.annotation.RawRes
@@ -382,7 +383,7 @@ internal fun SettingsRailButton(
 
     Card(
         onClick = onClick,
-        modifier = appliedModifier
+        modifier = appliedModifier.panelTouchTap(onClick = onClick)
             .padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs)
             .fillMaxWidth()
             .heightIn(min = SettingsRailItemHeight)
@@ -533,7 +534,7 @@ internal fun SettingsTopBarTab(
 
     Card(
         onClick = onClick,
-        modifier = appliedModifier
+        modifier = appliedModifier.panelTouchTap(onClick = onClick)
             .semantics {
                 role = Role.Tab
                 this.selected = isSelected
@@ -756,7 +757,7 @@ internal fun SettingsToggleRow(
         onClick = {
             if (enabled) onToggle()
         },
-        modifier = modifier
+        modifier = modifier.panelTouchTap(enabled, onToggle)
             .fillMaxWidth()
             .heightIn(min = 62.dp)
             .focusProperties { canFocus = enabled }
@@ -846,7 +847,7 @@ internal fun SettingsActionRow(
 
     Card(
         onClick = { if (enabled) onClick() },
-        modifier = modifier
+        modifier = modifier.panelTouchTap(enabled, onClick)
             .padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs)
             .fillMaxWidth()
             .focusProperties { canFocus = enabled }
@@ -986,7 +987,7 @@ internal fun <T> SettingsSingleChoiceDialog(
                     val isSelected = option.value == selectedValue
                     Card(
                         onClick = { onOptionSelected(option.value) },
-                        modifier = Modifier
+                        modifier = Modifier.panelTouchTap { onOptionSelected(option.value) }
                             .fillMaxWidth()
                             .then(if (index == focusedIndex) Modifier.focusRequester(focusRequester) else Modifier)
                             .semantics {
@@ -1198,7 +1199,7 @@ internal fun SettingsDialogActionButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier,
+        modifier = modifier.panelTouchTap(enabled, onClick),
         colors = ButtonDefaults.colors(
             containerColor = if (primary) NuvioTheme.colors.FocusBackground else NuvioTheme.colors.BackgroundCard,
             contentColor = NuvioTheme.colors.TextPrimary
@@ -1226,7 +1227,7 @@ internal fun SettingsChoiceChip(
 
     Card(
         onClick = onClick,
-        modifier = modifier.onFocusChanged { state ->
+        modifier = modifier.panelTouchTap(onClick = onClick).onFocusChanged { state ->
             val nowFocused = state.isFocused
             if (isFocused != nowFocused) {
                 isFocused = nowFocused
