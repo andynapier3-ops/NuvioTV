@@ -2621,4 +2621,30 @@ internal fun StartupSplashOverlay(
         label = "startupSplashAlpha"
     )
     val splashVisible by remember(showSplash) {
-        derivedStateOf { showSplash || a
+        derivedStateOf { showSplash || animatedSplashAlpha.value > 0f }
+    }
+    LaunchedEffect(splashVisible, showSplash, startupDestination) {
+        if (!splashVisible && !showSplash && startupDestination != StartupDestination.ProfileSelection) {
+            onSplashHidden()
+        }
+    }
+    if (splashVisible) {
+        com.nuvio.tv.ui.components.StartupSplashScreen(
+            profileColorHex = splashBackground.profileColorHex,
+            profileBackgroundUrl = splashBackground.backgroundUrl,
+            backgroundCacheKey = splashBackground.backgroundCacheKey,
+            skipGradient = splashBackground.skipGradient,
+            brandWordmarkRes = splashBackground.brandWordmarkRes,
+            modifier = Modifier.graphicsLayer {
+                alpha = if (showSplash) 1f else animatedSplashAlpha.value
+            }
+        )
+    }
+}
+
+object LocaleCache {
+    const val UNSET = "__UNSET__"
+
+    @Volatile
+    var localeTag: String = UNSET
+}
