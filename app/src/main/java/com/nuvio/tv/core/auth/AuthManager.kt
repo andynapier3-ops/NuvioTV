@@ -98,6 +98,12 @@ class AuthManager @Inject constructor(
 
     init {
         observeSessionStatus()
+        scope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(30_000)
+                if (isAuthenticated) validateAuthenticatedSession(force = true)
+            }
+        }
         scope.launch { File(context.filesDir, "auth_diagnostics_queue.jsonl").delete() }
     }
 
@@ -211,28 +217,8 @@ class AuthManager @Inject constructor(
         }
     }
 
-    suspend fun signUpWithEmail(email: String, password: String): Result<Unit> {
-        return try {
-            val payload = buildJsonObject {
-                put("email", email)
-                put("password", password)
-            }.toString()
-            val body = executeSupabaseJsonRequest(
-                endpoint = AUTH_ENDPOINT_SIGNUP,
-                url = supabaseUrl(AUTH_ENDPOINT_SIGNUP),
-                headers = supabaseHeaders(),
-                body = payload
-            ).body
-            runCatching {
-                val result = json.decodeFromString<TvLoginExchangeResult>(body)
-                auth.importTokenResponse(result)
-            }
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Log.e(TAG, "Sign up failed", e)
-            Result.failure(e)
-        }
-    }
+    suspend fun signUpWithEmail(email: String, password: String): Result<Unit> =
+        Result.failure(IllegalStateException("Contact your provider to create an account."))
 
     suspend fun signInWithEmail(email: String, password: String): Result<Unit> {
         return try {
@@ -650,7 +636,13 @@ class AuthManager @Inject constructor(
     ): AuthHttpResponse {
         val startedAtMs = SystemClock.elapsedRealtime()
         Log.d(TAG, "auth request #$requestId attempt=$attempt method=$method endpoint=$endpoint url=${url.urlForLog()} payloadBytes=${body.length}")
-        val requestBuilder = Request.Builder().url(url)
+        val prefs = context.getSharedPreferences("panel_device", Context.MODE_PRIVATE)
+        val deviceId = synchronized(this) {
+            prefs.getString("id", null) ?: java.util.UUID.randomUUID().toString().also {
+                prefs.edit().putString("id", it).commit()
+            }
+        }
+        val requestBuilder = Request.Builder().url(url).header("X-Panel-Device", deviceId)
         headers.forEach { (name, value) -> requestBuilder.header(name, value) }
         when (method.uppercase()) {
             "POST" -> requestBuilder.post(body.toRequestBody(authJsonMediaType))
@@ -677,13 +669,7 @@ class AuthManager @Inject constructor(
     private fun supabaseUrl(endpoint: String): String =
         "${serverConfiguration.backendUrl.trimEnd('/')}$endpoint"
 
-    private fun supabaseFallbackUrl(endpoint: String): String? {
-        val primary = serverConfiguration.backendUrl.trimEnd('/')
-        val fallback = serverConfiguration.fallbackBackendUrl.orEmpty().trim().trimEnd('/')
-        if (fallback.isBlank()) return null
-        if (primary.equals(fallback, ignoreCase = true)) return null
-        return "$fallback$endpoint"
-    }
+    private fun supabaseFallbackUrl(endpoint: String): String? = null
 
     private fun supabaseHeaders(accessToken: String? = null): Map<String, String> =
         buildMap {
