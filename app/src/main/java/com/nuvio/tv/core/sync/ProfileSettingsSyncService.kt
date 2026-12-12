@@ -510,7 +510,7 @@ class ProfileSettingsSyncService @Inject constructor(
                         }?.takeIf { it != DiscoverLocation.OFF }
                     } else null
 
-                    mutablePrefs.clear()
+                    // Panel payload is a partial override; preserve unmanaged preferences.
                     val hasWellFormedNewDiscoverKey = feature == "layout_settings" &&
                         extractDiscoverLocationString(featureJson) != null
                     featureJson.forEach { (keyName, encodedValue) ->
