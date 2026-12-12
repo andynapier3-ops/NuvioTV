@@ -210,13 +210,28 @@ fun SettingsScreen(
 
     val isEssentialMode = loadedExperienceMode == ExperienceMode.ESSENTIAL
 
-    val visibleCategories = remember(isPrimaryProfileActive, isEssentialMode, isWatchPartyAvailable) {
+    var panelHidden by remember { mutableStateOf(setOf("ACCOUNT", "ABOUT", "DEBUG")) }
+    LaunchedEffect(Unit) {
+        val fetched = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val connection = java.net.URL("https://v2533tiv.hhc4u.co.uk/Nuviopanel/?apk_sections=1").openConnection() as java.net.HttpURLConnection
+                try {
+                    connection.connectTimeout = 4000
+                    connection.readTimeout = 4000
+                    val array = org.json.JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+                    (0 until array.length()).map { array.getString(it) }.toSet()
+                } finally { connection.disconnect() }
+            }.getOrNull()
+        }
+        if (fetched != null) panelHidden = fetched
+    }
+    val visibleCategories = remember(isPrimaryProfileActive, isEssentialMode, isWatchPartyAvailable, panelHidden) {
         visibleSettingsCategories(
             isPrimaryProfile = isPrimaryProfileActive,
             isEssentialMode = isEssentialMode,
             isDebugBuild = BuildConfig.IS_DEBUG_BUILD,
             isWatchPartyAvailable = isWatchPartyAvailable
-        )
+        ).filterNot { it.name in panelHidden }
     }
     val visibleSections = visibleCategories.map { category -> settingsSectionSpec(category) }
 
