@@ -1,5 +1,6 @@
 package com.nuvio.tv
 
+import com.nuvio.tv.ui.components.panelTouchTap
 import com.nuvio.tv.ui.util.isRtlLayout
 import android.content.Context
 import android.content.Intent
@@ -1915,7 +1916,7 @@ private fun LegacySidebarButton(
 
     Card(
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier.panelTouchTap(onClick = onClick)
             .height(NuvioComponents.tokens.sidebar.itemHeight)
             .graphicsLayer {
                 scaleX = itemScale
