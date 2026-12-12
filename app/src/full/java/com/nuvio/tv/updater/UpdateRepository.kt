@@ -15,49 +15,6 @@ class UpdateRepository @Inject constructor(
 ) {
 
     suspend fun getLatestUpdate(channel: UpdateChannel): Result<AppUpdate> {
-        return runCatching {
-            val owner = BuildConfig.GITHUB_OWNER
-            val repo = BuildConfig.GITHUB_REPO
-
-            val releases = when (channel) {
-                UpdateChannel.STABLE -> {
-                    val response = gitHubReleaseApi.getLatestRelease(owner = owner, repo = repo)
-                    if (!response.isSuccessful) {
-                        error("GitHub API error: ${response.code()}")
-                    }
-                    listOf(response.body() ?: error("Empty GitHub release response"))
-                }
-                UpdateChannel.BETA -> {
-                    val response = gitHubReleaseApi.getReleases(owner = owner, repo = repo)
-                    if (!response.isSuccessful) {
-                        error("GitHub API error: ${response.code()}")
-                    }
-                    response.body() ?: error("Empty GitHub release response")
-                }
-            }
-            val releaseWithAsset = ReleaseSelector
-                .eligibleReleases(releases, channel)
-                .firstNotNullOfOrNull { release ->
-                    AbiSelector.chooseBestApkAsset(release.assets)?.let { asset ->
-                        release to asset
-                    }
-                }
-                ?: throw NoEligibleUpdateException(channel)
-            val (dto, asset) = releaseWithAsset
-
-            val tag = dto.tagName?.takeIf { it.isNotBlank() }
-                ?: dto.name?.takeIf { it.isNotBlank() }
-                ?: error("Release has no tag/name")
-
-            AppUpdate(
-                tag = tag,
-                title = dto.name?.takeIf { it.isNotBlank() } ?: tag,
-                notes = dto.body.orEmpty(),
-                releaseUrl = dto.htmlUrl,
-                assetName = asset.name,
-                assetUrl = asset.browserDownloadUrl,
-                assetSizeBytes = asset.size
-            )
-        }
+        return Result.failure(NoEligibleUpdateException(channel))
     }
 }
