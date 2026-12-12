@@ -163,6 +163,7 @@ private fun buildLightweightCardModifier(
     val bridge = remember { LightweightCardFocusBridge() }
 
     return modifier
+        .panelTouchTap(onClick = onClick)
         .then(
             LightweightCardFocusElement(
                 bridge = bridge,
