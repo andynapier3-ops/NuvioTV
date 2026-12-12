@@ -1,0 +1,52 @@
+name: Build NuvioTV APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Prepare configuration
+        run: |
+          touch local.properties
+          touch local.dev.properties
+
+      - name: Prepare signing
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci-debug.jks" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/ci-debug.jks" >> "$GITHUB_ENV"
+          echo "NUVIO_RELEASE_KEY_ALIAS=androiddebugkey" >> "$GITHUB_ENV"
+          echo "NUVIO_RELEASE_KEY_PASSWORD=android" >> "$GITHUB_ENV"
+          echo "NUVIO_RELEASE_STORE_PASSWORD=android" >> "$GITHUB_ENV"
+
+      - name: Prepare native components
+        run: |
+          python3 native/usenet/scripts/fetch_prebuilts.py
+          python3 native/usenet/scripts/check_prebuilts.py
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleFullDebug --stacktrace
+
+      - name: Upload Universal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NuvioTV-Universal
+          path: app/build/outputs/apk/full/debug/*universal*.apk
+          if-no-files-found: error
