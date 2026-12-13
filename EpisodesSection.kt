@@ -51,6 +51,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.nuvio.tv.ui.components.panelTouchTap
+import com.nuvio.tv.ui.components.panelDirectTap
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
@@ -427,7 +428,7 @@ private fun SeasonTab(
                 .semantics {
                     role = Role.Tab
                     selected = isSelected
-                }).panelTouchTap(enabled = isFocusEnabled, onClick = {
+                }).panelDirectTap(onClick = {
                 if (longPressTriggered) {
                     longPressTriggered = false
                 } else {
@@ -1028,6 +1029,7 @@ private fun EpisodeCard(
         },
         modifier = Modifier
             .width(cardMetrics.cardWidth)
+            .panelDirectTap(onClick = onClick)
             .focusRequester(focusRequester)
             .onFocusChanged {
                 isFocused = it.isFocused
