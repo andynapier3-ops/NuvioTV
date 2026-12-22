@@ -36,13 +36,15 @@ fun AuthQrSignInScreen(
     var username by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var focused by remember { mutableStateOf(false) }
+    var pinMode by rememberSaveable { mutableStateOf(false) }
+    var modeFocused by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val signedIn = state.authState is AuthState.FullAccount
-    val enabled = username.isNotBlank() && password.isNotEmpty() && !state.isLoading
+    val enabled = !state.isLoading && (if (pinMode) password.length == 6 && password.all { it in '0'..'9' } else username.isNotBlank() && password.isNotEmpty())
     val submit: () -> Unit = {
         if (enabled) {
             keyboard?.hide()
-            viewModel.signIn(username.trim(), password)
+            viewModel.signIn(if (pinMode) "pin-login@panel.invalid" else username.trim(), password)
         }
     }
     LaunchedEffect(signedIn) {
@@ -60,8 +62,22 @@ fun AuthQrSignInScreen(
             Text("Welcome to Nuvio", color = Color.White, fontSize = 26.sp)
             if (!signedIn) {
                 Text("Sign in with your subscription details", color = Color(0xFFB7C9E2))
-                InputField(username, { username = it }, "Username", keyboardType = KeyboardType.Text, imeAction = ImeAction.Next)
-                InputField(password, { password = it }, "Password", keyboardType = KeyboardType.Password, isPassword = true, imeAction = ImeAction.Done, onImeAction = submit)
+                Box(Modifier.fillMaxWidth().onFocusChanged { modeFocused = it.isFocused }
+                    .background(if (modeFocused) Color.White else Color(0xFF253A58), RoundedCornerShape(12.dp))
+                    .clickable(enabled = !state.isLoading, role = Role.Button) {
+                        pinMode = !pinMode
+                        username = ""
+                        password = ""
+                    }.padding(12.dp), contentAlignment = Alignment.Center) {
+                    Text(if (pinMode) "Use username & password" else "Use six-digit PIN", color = if (modeFocused) Color.Black else Color.White)
+                }
+                if (!pinMode) {
+                    InputField(username, { username = it }, "Username", keyboardType = KeyboardType.Text, imeAction = ImeAction.Next)
+                }
+                InputField(password, { password = if (pinMode) it.filter { c -> c in '0'..'9' }.take(6) else it },
+                    if (pinMode) "Six-digit PIN" else "Password",
+                    keyboardType = if (pinMode) KeyboardType.NumberPassword else KeyboardType.Password,
+                    isPassword = true, imeAction = ImeAction.Done, onImeAction = submit)
                 Box(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
                     .background(if (!enabled) Color(0xFF39465A) else if (focused) Color.White else Color(0xFF2469D8), RoundedCornerShape(12.dp))
                     .clickable(enabled = enabled, role = Role.Button, onClick = submit).padding(16.dp), contentAlignment = Alignment.Center) {
