@@ -1,6 +1,9 @@
 name: Build NuvioTV APK
 
 on:
+  push:
+    branches: [nuvio-v2.1-pin]
+    paths: ['.github/workflows/build-apk.yml']
   workflow_dispatch:
 
 permissions:
