@@ -313,10 +313,14 @@ object NetworkModule {
     @Provides
     @Singleton
     @Named("tmdb")
-    fun provideTmdbRetrofit(okHttpClient: OkHttpClient, moshi: Moshi): Retrofit =
+    fun provideTmdbRetrofit(
+        okHttpClient: OkHttpClient,
+        moshi: Moshi,
+        panelTmdbInterceptor: com.nuvio.tv.core.tmdb.PanelTmdbInterceptor
+    ): Retrofit =
         Retrofit.Builder()
             .baseUrl("https://api.themoviedb.org/3/")
-            .client(okHttpClient)
+            .client(okHttpClient.newBuilder().addInterceptor(panelTmdbInterceptor).build())
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
 
