@@ -1,8 +1,8 @@
-name: Build NuvioTV APK
+name: Build NuvioTV APK V2.3
 
 on:
   push:
-    branches: [nuvio-v2.1-pin]
+    branches: [nuvio-v2.3-tmdb]
     paths: ['.github/workflows/build-apk.yml']
   workflow_dispatch:
 
@@ -11,6 +11,8 @@ permissions:
 
 jobs:
   build:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
 
     steps:
@@ -49,7 +51,21 @@ jobs:
 
       - name: Upload Universal APK
         uses: actions/upload-artifact@v4
+        id: apk_artifact
+        continue-on-error: true
         with:
-          name: NuvioTV-Universal
+          name: NuvioTV-V2.3-Universal
           path: app/build/outputs/apk/full/debug/*universal*.apk
           if-no-files-found: error
+
+      - name: Preserve APK in private draft release if artifact upload fails
+        if: steps.apk_artifact.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' apks < <(find app/build/outputs/apk/full/debug -type f -name '*universal*.apk' -print0)
+          if [ "${#apks[@]}" -ne 1 ]; then echo "Expected exactly one universal APK"; exit 1; fi
+          cp "${apks[0]}" "$RUNNER_TEMP/Nuvio-TV-V2.3.apk"
+          gh release create "nuvio-tv-v2.3-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$RUNNER_TEMP/Nuvio-TV-V2.3.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Nuvio TV V2.3 test build" --notes "Test APK preserved in draft because Actions artifact upload failed."
